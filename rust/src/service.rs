@@ -77,7 +77,7 @@ pub fn id_matches(candidate: &Value, id: &str, mode: IdMode) -> bool {
     }
 }
 
-fn ids_equal(left: &Value, right: &Value, mode: IdMode) -> bool {
+pub(crate) fn ids_equal(left: &Value, right: &Value, mode: IdMode) -> bool {
     if js_strict_eq(left, right) {
         return true;
     }
@@ -264,6 +264,42 @@ fn sort_keys(sort: &str) -> Vec<String> {
 pub fn sort_items(items: &mut [Item], sort: &str, orders: Option<&[String]>) {
     let keys = sort_keys(sort);
     items.sort_by(|left, right| compare_items(left, right, &keys, orders));
+}
+
+pub fn sort_values(items: &mut [Value], sort: &str, orders: Option<&[String]>) {
+    let keys = sort_keys(sort);
+    items.sort_by(|left, right| {
+        for (index, raw_key) in keys.iter().enumerate() {
+            let (key, descending) = if let Some(orders) = orders {
+                (
+                    raw_key.as_str(),
+                    orders
+                        .get(index)
+                        .is_some_and(|order| order.eq_ignore_ascii_case("desc")),
+                )
+            } else if let Some(stripped) = raw_key.strip_prefix('-') {
+                (stripped, true)
+            } else {
+                (raw_key.as_str(), false)
+            };
+
+            let ordering = match (left.as_object(), right.as_object()) {
+                (Some(left), Some(right)) => compare_json(
+                    get_path(left, key).unwrap_or(&Value::Null),
+                    get_path(right, key).unwrap_or(&Value::Null),
+                ),
+                _ => compare_json(left, right),
+            };
+            if ordering != std::cmp::Ordering::Equal {
+                return if descending {
+                    ordering.reverse()
+                } else {
+                    ordering
+                };
+            }
+        }
+        std::cmp::Ordering::Equal
+    });
 }
 
 fn sort_item_refs(items: &mut [&Item], sort: &str, orders: Option<&[String]>) {
@@ -527,20 +563,31 @@ impl Service {
     }
 }
 
-fn create_v0_id(items: &[Value]) -> Value {
+pub(crate) fn create_v0_id(items: &[Value]) -> Value {
     if items.is_empty() {
         return Value::Number(1.into());
     }
 
-    let max_numeric = items
-        .iter()
-        .filter_map(Value::as_object)
-        .filter_map(|item| item.get("id"))
-        .filter_map(Value::as_f64)
-        .filter(|number| number.is_finite())
-        .fold(None::<f64>, |max, value| {
-            Some(max.map_or(value, |max: f64| max.max(value)))
-        });
+    let mut max_numeric = None::<f64>;
+    for item in items {
+        if let Some(value) = item
+            .as_object()
+            .and_then(|item| item.get("id"))
+            .and_then(Value::as_f64)
+            .filter(|number| number.is_finite())
+        {
+            max_numeric = Some(max_numeric.map_or(value, |max: f64| max.max(value)));
+        } else if !item.is_object() {
+            // lodash-id can attach an `id` property to a JavaScript array
+            // inserted as a collection item. JSON cannot persist that hidden
+            // property, but while the server is running it still participates
+            // in subsequent max-id allocation. Treat non-object collection
+            // entries as occupying the next numeric id in insertion order.
+            if let Some(max) = max_numeric {
+                max_numeric = Some(max + 1.0);
+            }
+        }
+    }
 
     if let Some(max_numeric) = max_numeric {
         let incremented = max_numeric + 1.0;

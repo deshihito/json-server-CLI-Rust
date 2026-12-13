@@ -13,7 +13,9 @@ use crate::query::{
     encode_query, first, has, js_parse_int, js_value_to_string, parse_query, percent_decode,
     values, QueryParams,
 };
-use crate::service::{embed, sort_items, Data, FindOptions, FindResult, Item, Service};
+use crate::service::{
+    create_v0_id, embed, ids_equal, sort_values, Data, FindOptions, FindResult, Item, Service,
+};
 use crate::store::Store;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -148,7 +150,7 @@ impl App {
 
         if self.options.read_only && !matches!(method.as_str(), "GET" | "OPTIONS") {
             let generation = self.generation_for_query(&request.query, false);
-            return self.finalize(
+            let mut response = self.finalize(
                 &request,
                 403,
                 b"Forbidden".to_vec(),
@@ -156,6 +158,21 @@ impl App {
                 Vec::new(),
                 generation,
             );
+            if generation == Generation::V0 {
+                // v0 rejects writes in its defaults middleware stack: after the
+                // no-cache headers but before the router's method-override hook.
+                for (name, value) in &mut response.headers {
+                    if name == "Vary" {
+                        *value = "Origin, Accept-Encoding".to_string();
+                    }
+                }
+                response.headers.extend([
+                    ("Cache-Control".to_string(), "no-cache".to_string()),
+                    ("Pragma".to_string(), "no-cache".to_string()),
+                    ("Expires".to_string(), "-1".to_string()),
+                ]);
+            }
+            return response;
         }
 
         if matches!(method.as_str(), "GET" | "HEAD") {
@@ -171,13 +188,19 @@ impl App {
                 .iter()
                 .map(|(key, value)| (key.clone(), Value::String(value.clone())))
                 .collect::<Map<String, Value>>();
-            return self.json_response(
+            let mut response = self.json_response(
                 &request,
                 200,
                 Value::Object(rules),
                 Vec::new(),
                 Generation::V0,
             );
+            // The v0 rewriter endpoint uses Express res.json rather than the
+            // router's res.jsonp renderer, so it does not carry nosniff.
+            response
+                .headers
+                .retain(|(name, _)| name != "X-Content-Type-Options");
+            return response;
         }
 
         if matches!(method.as_str(), "GET" | "HEAD") && request.path == "/" {
@@ -190,10 +213,18 @@ impl App {
         drop(store);
 
         if method == "HEAD" {
-            return HttpResponse {
+            let content_length = response.body.len();
+            let generation = self.generation_for_query(&request.query, false);
+            let mut response = HttpResponse {
                 body: Vec::new(),
                 ..response
             };
+            if generation == Generation::V0 {
+                response
+                    .headers
+                    .push(("Content-Length".to_string(), content_length.to_string()));
+            }
+            return response;
         }
         response
     }
@@ -213,7 +244,12 @@ impl App {
             .map(str::to_string)
             .collect::<Vec<_>>();
 
-        if matches!(method, "GET" | "HEAD") && segments == ["db".to_string()] {
+        // `/db` is a v0 router convenience. Upstream v1 has no such route.
+        // The hybrid auto mode keeps it as an explicit compatibility feature.
+        if matches!(method, "GET" | "HEAD")
+            && segments == ["db".to_string()]
+            && self.options.compat != CompatMode::V1
+        {
             return self.json_response(
                 request,
                 200,
@@ -223,8 +259,12 @@ impl App {
             );
         }
 
-        // v0-style nested routes: GET/POST /posts/1/comments.
-        if segments.len() == 3 && matches!(method, "GET" | "HEAD" | "POST") {
+        // v0-style nested routes: GET/POST /posts/1/comments. Upstream v1
+        // only registers one- and two-segment resource routes.
+        if segments.len() == 3
+            && matches!(method, "GET" | "HEAD" | "POST")
+            && self.options.compat != CompatMode::V1
+        {
             let nested_generation = match self.options.compat {
                 CompatMode::V1 => Generation::V1,
                 _ => Generation::V0,
@@ -269,77 +309,147 @@ impl App {
                     Generation::V0 => self.list_v0(store, request, name),
                 }
             }
-            "POST" => match parse_object_body(request) {
-                Ok(body) => {
-                    let resource_is_array = store.data.get(name).is_some_and(Value::is_array);
-                    let resource_is_object = store.data.get(name).is_some_and(Value::is_object);
-                    if resource_is_array {
-                        let service = Service::new(store.id_mode());
-                        let result = service.create(&mut store.data, name, &body);
-                        if let Some(item) = result {
+            "POST" => {
+                let array_payload = if generation_hint == Generation::V0 {
+                    store
+                        .data
+                        .get(name)
+                        .and_then(Value::as_array)
+                        .and_then(|items| {
+                            if let Ok(Value::Array(array)) =
+                                serde_json::from_slice::<Value>(&request.body)
+                            {
+                                Some((create_v0_id(items), Value::Array(array)))
+                            } else {
+                                None
+                            }
+                        })
+                } else {
+                    None
+                };
+                if let Some((id, value)) = array_payload {
+                    if let Some(items) = store.data.get_mut(name).and_then(Value::as_array_mut) {
+                        items.push(value.clone());
+                    }
+                    if let Err(response) = persist_or_error(store, request, self) {
+                        return response;
+                    }
+                    let extra = vec![
+                        (
+                            "Access-Control-Expose-Headers".to_string(),
+                            "Location".to_string(),
+                        ),
+                        (
+                            "Location".to_string(),
+                            format!(
+                                "{}{}/{}",
+                                request_root(request),
+                                normalize_route_path(&request.path),
+                                js_value_to_string(&id)
+                            ),
+                        ),
+                    ];
+                    return self.json_response(request, 201, value, extra, generation_hint);
+                }
+
+                match self.parse_object_body(request, generation_hint) {
+                    Ok(body) => {
+                        let resource_is_array = store.data.get(name).is_some_and(Value::is_array);
+                        let resource_is_object = store.data.get(name).is_some_and(Value::is_object);
+                        if resource_is_array {
+                            if generation_hint == Generation::V0 {
+                                let duplicate_id = body.get("id").is_some_and(|provided| {
+                                    store.data.get(name).and_then(Value::as_array).is_some_and(
+                                        |items| {
+                                            items.iter().filter_map(Value::as_object).any(
+                                                |existing| {
+                                                    existing.get("id").is_some_and(|existing_id| {
+                                                        ids_equal(
+                                                            existing_id,
+                                                            provided,
+                                                            store.id_mode(),
+                                                        )
+                                                    })
+                                                },
+                                            )
+                                        },
+                                    )
+                                });
+                                if duplicate_id {
+                                    return self.v0_upstream_error(
+                                        request,
+                                        500,
+                                        "Error: Insert failed, duplicate id",
+                                    );
+                                }
+                            }
+                            let service = Service::new(store.id_mode());
+                            let result = service.create(&mut store.data, name, &body);
+                            if let Some(item) = result {
+                                if let Err(response) = persist_or_error(store, request, self) {
+                                    return response;
+                                }
+                                let mut extra = Vec::new();
+                                if generation_hint == Generation::V0 {
+                                    if let Some(location) = item.get("id") {
+                                        let root = request_root(request);
+                                        extra.push((
+                                            "Access-Control-Expose-Headers".to_string(),
+                                            "Location".to_string(),
+                                        ));
+                                        extra.push((
+                                            "Location".to_string(),
+                                            format!(
+                                                "{}{}/{}",
+                                                root,
+                                                normalize_route_path(&request.path),
+                                                js_value_to_string(location)
+                                            ),
+                                        ));
+                                    }
+                                }
+                                self.json_response(
+                                    request,
+                                    201,
+                                    Value::Object(item),
+                                    extra,
+                                    generation_hint,
+                                )
+                            } else {
+                                self.not_found(request, generation_hint)
+                            }
+                        } else if resource_is_object && generation_hint == Generation::V0 {
+                            store
+                                .data
+                                .insert(name.to_string(), Value::Object(body.clone()));
                             if let Err(response) = persist_or_error(store, request, self) {
                                 return response;
                             }
-                            let mut extra = Vec::new();
-                            if generation_hint == Generation::V0 {
-                                if let Some(location) = item.get("id") {
-                                    let root = request_root(request);
-                                    extra.push((
-                                        "Access-Control-Expose-Headers".to_string(),
-                                        "Location".to_string(),
-                                    ));
-                                    extra.push((
-                                        "Location".to_string(),
-                                        format!(
-                                            "{}{}/{}",
-                                            root,
-                                            normalize_route_path(&request.path),
-                                            js_value_to_string(location)
-                                        ),
-                                    ));
-                                }
-                            }
+                            let extra = vec![
+                                (
+                                    "Access-Control-Expose-Headers".to_string(),
+                                    "Location".to_string(),
+                                ),
+                                (
+                                    "Location".to_string(),
+                                    request_root(request) + &normalize_route_path(&request.path),
+                                ),
+                            ];
                             self.json_response(
                                 request,
                                 201,
-                                Value::Object(item),
+                                Value::Object(body),
                                 extra,
                                 generation_hint,
                             )
                         } else {
                             self.not_found(request, generation_hint)
                         }
-                    } else if resource_is_object && generation_hint == Generation::V0 {
-                        store
-                            .data
-                            .insert(name.to_string(), Value::Object(body.clone()));
-                        if let Err(response) = persist_or_error(store, request, self) {
-                            return response;
-                        }
-                        let extra = vec![
-                            (
-                                "Access-Control-Expose-Headers".to_string(),
-                                "Location".to_string(),
-                            ),
-                            (
-                                "Location".to_string(),
-                                request_root(request) + &normalize_route_path(&request.path),
-                            ),
-                        ];
-                        self.json_response(
-                            request,
-                            201,
-                            Value::Object(body),
-                            extra,
-                            generation_hint,
-                        )
-                    } else {
-                        self.not_found(request, generation_hint)
                     }
+                    Err(response) => response,
                 }
-                Err(response) => response,
-            },
-            "PUT" | "PATCH" => match parse_object_body(request) {
+            }
+            "PUT" | "PATCH" => match self.parse_object_body(request, generation_hint) {
                 Ok(body) => {
                     let service = Service::new(store.id_mode());
                     let result = if request.method == "PUT" {
@@ -399,7 +509,7 @@ impl App {
                     None => self.not_found(request, generation_hint),
                 }
             }
-            "PUT" | "PATCH" => match parse_object_body(request) {
+            "PUT" | "PATCH" => match self.parse_object_body(request, generation_hint) {
                 Ok(body) => {
                     let result = if request.method == "PUT" {
                         service.update_by_id(&mut store.data, name, id, &body)
@@ -487,7 +597,7 @@ impl App {
                 nested_request.raw_query = encode_query(&nested_request.query);
                 self.list_v0(store, &nested_request, nested)
             }
-            "POST" => match parse_object_body(request) {
+            "POST" => match self.parse_object_body(request, generation) {
                 Ok(mut body) => {
                     body.insert(foreign_key, Value::String(parent_id.clone()));
                     let service = Service::new(store.id_mode());
@@ -496,13 +606,25 @@ impl App {
                             if let Err(response) = persist_or_error(store, request, self) {
                                 return response;
                             }
-                            self.json_response(
-                                request,
-                                201,
-                                Value::Object(item),
-                                Vec::new(),
-                                generation,
-                            )
+                            let mut extra = Vec::new();
+                            if generation == Generation::V0 {
+                                if let Some(location) = item.get("id") {
+                                    extra.push((
+                                        "Access-Control-Expose-Headers".to_string(),
+                                        "Location".to_string(),
+                                    ));
+                                    extra.push((
+                                        "Location".to_string(),
+                                        format!(
+                                            "{}{}/{}",
+                                            request_root(request),
+                                            normalize_route_path(&request.path),
+                                            js_value_to_string(location)
+                                        ),
+                                    ));
+                                }
+                            }
+                            self.json_response(request, 201, Value::Object(item), extra, generation)
                         }
                         None => self.not_found(request, generation),
                     }
@@ -562,11 +684,7 @@ impl App {
         let Some(items) = store.data.get(name).and_then(Value::as_array) else {
             return self.not_found(request, Generation::V0);
         };
-        let mut results = items
-            .iter()
-            .filter_map(Value::as_object)
-            .cloned()
-            .collect::<Vec<_>>();
+        let mut results = items.to_vec();
 
         let q = first(&request.query, "q").map(str::to_string);
         let start = first(&request.query, "_start").and_then(js_parse_int);
@@ -599,9 +717,11 @@ impl App {
                 || key.ends_with("_gte")
                 || key.ends_with("_ne")
                 || key.ends_with("_like")
-                || results
-                    .iter()
-                    .any(|item| crate::service::get_path(item, key).is_some())
+                || results.iter().any(|item| {
+                    item.as_object()
+                        .and_then(|item| crate::service::get_path(item, key))
+                        .is_some()
+                })
             {
                 filter_keys.push(key.clone());
             }
@@ -609,7 +729,7 @@ impl App {
 
         if let Some(q) = q {
             let q = q.to_lowercase();
-            results.retain(|item| item.values().any(|value| deep_query(value, &q)));
+            results.retain(|item| deep_query(item, &q));
         }
 
         for key in filter_keys {
@@ -630,10 +750,43 @@ impl App {
                 .trim_end_matches("_like")
                 .to_string();
 
+            if is_like {
+                for value in &filter_values {
+                    if let Err(error) = regex::RegexBuilder::new(value)
+                        .case_insensitive(true)
+                        .build()
+                    {
+                        let detail = if value == "[" {
+                            "Unterminated character class".to_string()
+                        } else {
+                            error
+                                .to_string()
+                                .lines()
+                                .next()
+                                .unwrap_or("invalid regular expression")
+                                .trim_start_matches("regex parse error:")
+                                .trim()
+                                .to_string()
+                        };
+                        return self.v0_upstream_error(
+                            request,
+                            500,
+                            &format!(
+                                "SyntaxError: Invalid regular expression: /{}/i: {}",
+                                value, detail
+                            ),
+                        );
+                    }
+                }
+            }
+
             results.retain(|element| {
                 let outcomes = filter_values
                     .iter()
                     .map(|value| {
+                        let Some(element) = element.as_object() else {
+                            return false;
+                        };
                         let Some(element_value) = crate::service::get_path(element, &path) else {
                             return false;
                         };
@@ -678,7 +831,7 @@ impl App {
                 .map(str::trim)
                 .map(str::to_string)
                 .collect::<Vec<_>>();
-            sort_items(&mut results, &sort, Some(&orders));
+            sort_values(&mut results, &sort, Some(&orders));
         }
 
         let total = results.len();
@@ -734,9 +887,9 @@ impl App {
                     add_link(&mut links, "last", last);
                 }
             }
-            if !links.is_empty() {
-                extra_headers.push(("Link".to_string(), links.join(", ")));
-            }
+            // Express's res.links({}) still emits an empty Link header when
+            // the requested page has no items.
+            extra_headers.push(("Link".to_string(), links.join(", ")));
             sliced = page_items;
         } else if let Some(end) = end {
             let start_index = start.unwrap_or(0).max(0) as usize;
@@ -760,21 +913,24 @@ impl App {
         sliced = sliced
             .iter()
             .map(|item| {
-                let mut item = item.clone();
+                let Some(object) = item.as_object() else {
+                    return item.clone();
+                };
+                let mut item = object.clone();
                 for related in &embeds {
                     item = embed(&store.data, name, &item, related, mode);
                 }
                 for related in &expands {
                     item = embed(&store.data, name, &item, related, mode);
                 }
-                item
+                Value::Object(item)
             })
             .collect();
 
         self.json_response(
             request,
             200,
-            Value::Array(sliced.into_iter().map(Value::Object).collect()),
+            Value::Array(sliced),
             extra_headers,
             Generation::V0,
         )
@@ -810,6 +966,115 @@ impl App {
         }
     }
 
+    /// Whether a HEAD response should be written without tiny_http's automatic
+    /// `Content-Length: 0`. Upstream v1's API responses are unframed for HEAD,
+    /// while v0 and v1 static-file responses retain an explicit length.
+    pub fn use_unframed_head_response(
+        &self,
+        request: &HttpRequest,
+        response: &HttpResponse,
+    ) -> bool {
+        request.method == "HEAD"
+            && self.generation_for_query(&request.query, false) == Generation::V1
+            && !response
+                .headers
+                .iter()
+                .any(|(name, value)| name == "Cache-Control" && value == "no-store")
+    }
+
+    fn parse_object_body(
+        &self,
+        request: &HttpRequest,
+        generation: Generation,
+    ) -> Result<Item, HttpResponse> {
+        if request.body.is_empty() {
+            return Ok(Map::new());
+        }
+
+        let content_type = request.get_header("content-type").unwrap_or("");
+        if generation == Generation::V0
+            && content_type.contains("application/x-www-form-urlencoded")
+        {
+            let body = String::from_utf8_lossy(&request.body);
+            let mut object = Map::new();
+            for (key, value) in parse_query(&body) {
+                object.insert(key, Value::String(value));
+            }
+            return Ok(object);
+        }
+
+        match serde_json::from_slice::<Value>(&request.body) {
+            Ok(Value::Object(object)) => Ok(object),
+            Ok(_) => Err(self.json_response(
+                request,
+                400,
+                json!({ "error": "Body must be a JSON object" }),
+                Vec::new(),
+                generation,
+            )),
+            Err(error) => {
+                let message = node_json_error_message(&request.body, &error);
+                let escaped = html_escape_error(&message);
+                if generation == Generation::V1 {
+                    Err(self.finalize(
+                        request,
+                        500,
+                        escaped.into_bytes(),
+                        "text/plain; charset=utf-8",
+                        vec![("X-Content-Type-Options".to_string(), "nosniff".to_string())],
+                        generation,
+                    ))
+                } else {
+                    let body = format!(
+                        "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Error</title>\n</head>\n<body>\n<pre>SyntaxError: {}</pre>\n</body>\n</html>\n",
+                        escaped
+                    );
+                    let mut response = self.finalize(
+                        request,
+                        400,
+                        body.into_bytes(),
+                        "text/html; charset=utf-8",
+                        vec![
+                            ("Cache-Control".to_string(), "no-cache".to_string()),
+                            ("Pragma".to_string(), "no-cache".to_string()),
+                            ("Expires".to_string(), "-1".to_string()),
+                            (
+                                "Content-Security-Policy".to_string(),
+                                "default-src 'none'".to_string(),
+                            ),
+                            ("X-Content-Type-Options".to_string(), "nosniff".to_string()),
+                        ],
+                        generation,
+                    );
+                    // The parse failure happens in v0's first body-parser
+                    // middleware, before the router's method-override middleware
+                    // has a chance to add its Vary token.
+                    for (name, value) in &mut response.headers {
+                        if name == "Vary" {
+                            *value = "Origin, Accept-Encoding".to_string();
+                        }
+                    }
+                    Err(response)
+                }
+            }
+        }
+    }
+
+    fn v0_upstream_error(&self, request: &HttpRequest, status: u16, body: &str) -> HttpResponse {
+        self.finalize(
+            request,
+            status,
+            body.as_bytes().to_vec(),
+            "text/html; charset=utf-8",
+            vec![
+                ("Cache-Control".to_string(), "no-cache".to_string()),
+                ("Pragma".to_string(), "no-cache".to_string()),
+                ("Expires".to_string(), "-1".to_string()),
+            ],
+            Generation::V0,
+        )
+    }
+
     fn not_found(&self, request: &HttpRequest, generation: Generation) -> HttpResponse {
         let body = match generation {
             Generation::V0 => json!({}),
@@ -827,7 +1092,10 @@ impl App {
         generation: Generation,
     ) -> HttpResponse {
         let mut body = serde_json::to_vec_pretty(&value).unwrap_or_else(|_| b"null".to_vec());
-        let mut content_type = "application/json; charset=utf-8";
+        let mut content_type = match generation {
+            Generation::V1 => "application/json",
+            Generation::V0 => "application/json; charset=utf-8",
+        };
         let mut headers = extra_headers;
         if generation == Generation::V0 {
             headers.push(("Cache-Control".to_string(), "no-cache".to_string()));
@@ -868,7 +1136,11 @@ impl App {
         extra_headers: Vec<(String, String)>,
         generation: Generation,
     ) -> HttpResponse {
-        let mut headers = vec![("Content-Type".to_string(), content_type.to_string())];
+        let mut headers = if content_type.is_empty() {
+            Vec::new()
+        } else {
+            vec![("Content-Type".to_string(), content_type.to_string())]
+        };
         match generation {
             Generation::V1 => {
                 headers.push(("Access-Control-Allow-Origin".to_string(), "*".to_string()));
@@ -899,8 +1171,10 @@ impl App {
                     "Vary".to_string(),
                     if request.method == "OPTIONS" {
                         "Origin, Access-Control-Request-Headers".to_string()
+                    } else if request.method == "POST" {
+                        "Origin, X-HTTP-Method-Override, Accept-Encoding".to_string()
                     } else {
-                        "Origin".to_string()
+                        "Origin, Accept-Encoding".to_string()
                     },
                 ));
                 headers.push((
@@ -933,14 +1207,7 @@ impl App {
 
     fn preflight(&self, request: &HttpRequest) -> HttpResponse {
         let generation = self.generation_for_query(&request.query, false);
-        self.finalize(
-            request,
-            204,
-            Vec::new(),
-            "text/plain; charset=utf-8",
-            Vec::new(),
-            generation,
-        )
+        self.finalize(request, 204, Vec::new(), "", Vec::new(), generation)
     }
 
     fn try_static(&self, request: &HttpRequest) -> Option<HttpResponse> {
@@ -965,24 +1232,24 @@ impl App {
                 continue;
             }
             let body = fs::read(&candidate).ok()?;
-            let content_type = mime_type(&candidate);
             let generation = self.generation_for_query(&request.query, false);
-            return Some(self.finalize(request, 200, body, content_type, Vec::new(), generation));
+            let content_type = mime_type(&candidate, generation);
+            return Some(self.static_response(request, body, content_type, generation));
         }
 
         if self.options.compat == CompatMode::V0 {
             let embedded = match relative_path.to_str() {
                 Some("index.html") => Some((
                     &include_bytes!("../assets/v0/index.html")[..],
-                    "text/html; charset=utf-8",
+                    "text/html; charset=UTF-8",
                 )),
                 Some("script.js") => Some((
                     &include_bytes!("../assets/v0/script.js")[..],
-                    "text/javascript; charset=utf-8",
+                    "text/javascript; charset=UTF-8",
                 )),
                 Some("style.css") => Some((
                     &include_bytes!("../assets/v0/style.css")[..],
-                    "text/css; charset=utf-8",
+                    "text/css; charset=UTF-8",
                 )),
                 Some("favicon.ico") => Some((
                     &include_bytes!("../assets/v0/favicon.ico")[..],
@@ -991,12 +1258,10 @@ impl App {
                 _ => None,
             };
             if let Some((body, content_type)) = embedded {
-                return Some(self.finalize(
+                return Some(self.static_response(
                     request,
-                    200,
                     body.to_vec(),
                     content_type,
-                    Vec::new(),
                     Generation::V0,
                 ));
             }
@@ -1004,34 +1269,37 @@ impl App {
         None
     }
 
+    fn static_response(
+        &self,
+        request: &HttpRequest,
+        body: Vec<u8>,
+        content_type: &str,
+        generation: Generation,
+    ) -> HttpResponse {
+        let mut response = self.finalize(request, 200, body, content_type, Vec::new(), generation);
+        if generation == Generation::V1 {
+            // upstream v1 mounts sirv before its CORS middleware.
+            response
+                .headers
+                .retain(|(name, _)| !name.starts_with("Access-Control-"));
+        }
+        response.headers.push((
+            "Cache-Control".to_string(),
+            if generation == Generation::V1 {
+                "no-store".to_string()
+            } else {
+                "public, max-age=0".to_string()
+            },
+        ));
+        response
+    }
+
     fn index_response(&self, request: &HttpRequest) -> HttpResponse {
         let data = {
             let store = read_lock(&self.store);
             store.data.clone()
         };
-        let mut rows = String::new();
-        if data.is_empty() {
-            rows.push_str("<span class=\"empty\">No resources in db.json.</span>");
-        } else {
-            for (name, value) in &data {
-                let meta = if let Some(array) = value.as_array() {
-                    format!("{} items", array.len())
-                } else {
-                    "object".to_string()
-                };
-                rows.push_str(&format!(
-                    "<a href=\"/{}\"><span>/{}</span><span class=\"meta\">{}</span></a>",
-                    html_escape(name),
-                    html_escape(name),
-                    html_escape(&meta)
-                ));
-            }
-        }
-
-        let body = format!(
-            "<!doctype html><html lang=\"en\"><head><meta charset=\"UTF-8\"><title>JSON Server</title><style>body{{font-family:system-ui,sans-serif;max-width:42rem;margin:3rem auto;line-height:1.5}}a{{color:inherit}}.list a{{display:flex;justify-content:space-between;padding:.35rem 0;text-decoration:none}}.meta,.empty{{color:#777}}</style></head><body><header><h1>json-server</h1><p>Available REST resources from db.json.</p></header><h2>Resources</h2><div class=\"list\">{}</div><footer><p>To replace this page, create public/index.html.</p></footer></body></html>",
-            rows
-        );
+        let body = render_v1_index(&data);
         let generation = self.generation_for_query(&request.query, false);
         self.finalize(
             request,
@@ -1042,6 +1310,43 @@ impl App {
             generation,
         )
     }
+}
+
+fn render_v1_index(data: &Data) -> String {
+    let template = include_str!("../../views/index.html");
+    let body_start = template.find("  <body>").unwrap_or(0);
+    let mut out = template[..body_start].to_string();
+    out.push_str(
+        "  <body>\n    \n    <header>\n      <div class=\"topbar\">\n        <a href=\"https://github.com/typicode/json-server\" target=\"_blank\">json-server</a>\n        <a href=\"https://github.com/typicode/json-server\" target=\"_blank\">README</a>\n      </div>\n      <div class=\"intro\">Available REST resources from db.json.</div>\n    </header>\n\n    <div class=\"section-title\">Resources</div>\n\n    <div class=\"list\">\n",
+    );
+
+    if data.is_empty() {
+        out.push_str(
+            "            <span class=\"empty\">No resources in db.json.</span>\n          </div>\n",
+        );
+    } else {
+        for (index, (name, value)) in data.iter().enumerate() {
+            let meta = if let Some(array) = value.as_array() {
+                format!("{} items", array.len())
+            } else {
+                "object".to_string()
+            };
+            let indent = if index == 0 { 13 } else { 12 };
+            out.push_str(&format!(
+                "{}<a href=\"/{}\">\n        <span>/{}</span>\n        <span class=\"meta\">\n           {}         </span>\n      </a>\n",
+                " ".repeat(indent),
+                html_escape(name),
+                html_escape(name),
+                html_escape(&meta),
+            ));
+        }
+        out.push_str("           </div>\n");
+    }
+
+    out.push_str(
+        "\n    <footer>\n      <span>To replace this page, create public/index.html.</span>\n    </footer>\n\n    <a href=\"https://github.com/sponsors/typicode\" target=\"_blank\" class=\"heart\">❤</a>\n\n  </body>\n</html>\n",
+    );
+    out
 }
 
 fn persist_or_error(store: &Store, request: &HttpRequest, app: &App) -> Result<(), HttpResponse> {
@@ -1056,40 +1361,56 @@ fn persist_or_error(store: &Store, request: &HttpRequest, app: &App) -> Result<(
     })
 }
 
-fn parse_object_body(request: &HttpRequest) -> Result<Item, HttpResponse> {
-    if request.body.is_empty() {
-        return Ok(Map::new());
+fn node_json_error_message(input: &[u8], error: &serde_json::Error) -> String {
+    let text = String::from_utf8_lossy(input);
+    let trimmed = text.trim_start();
+    let column = error.column().max(1);
+    if trimmed.starts_with('{') {
+        return format!(
+            "Expected property name or '}}' in JSON at position {} (line {} column {})",
+            column.saturating_sub(1),
+            error.line(),
+            column
+        );
     }
 
-    let content_type = request.get_header("content-type").unwrap_or("");
-    if content_type.contains("application/x-www-form-urlencoded") {
-        let body = String::from_utf8_lossy(&request.body);
-        let mut object = Map::new();
-        for (key, value) in parse_query(&body) {
-            object.insert(key, Value::String(value));
-        }
-        return Ok(object);
+    let mut chars = trimmed.chars();
+    let first = chars.next().unwrap_or('\0');
+    // V8 treats an alphabetic token beginning with a JSON literal prefix
+    // (notably `t` for `true`) as valid until its second character.
+    let literal_prefix = first.is_ascii_alphabetic() && matches!(first, 't' | 'f' | 'n');
+    let token = if literal_prefix {
+        chars.next().unwrap_or(first)
+    } else {
+        first
+    };
+    if token == '\0' {
+        "Unexpected end of JSON input".to_string()
+    } else {
+        let token_index = usize::from(literal_prefix);
+        let excerpt_len = token_index + 10;
+        let excerpt = if trimmed.chars().count() > excerpt_len {
+            format!(
+                "{}\"...",
+                trimmed.chars().take(excerpt_len).collect::<String>()
+            )
+        } else {
+            format!("{}\"", trimmed)
+        };
+        format!(
+            "Unexpected token '{}', \"{} is not valid JSON",
+            token, excerpt
+        )
     }
+}
 
-    let parsed = serde_json::from_slice::<Value>(&request.body);
-    match parsed {
-        Ok(Value::Object(object)) => Ok(object),
-        _ => Err(HttpResponse {
-            status: 400,
-            headers: vec![
-                (
-                    "Content-Type".to_string(),
-                    "application/json; charset=utf-8".to_string(),
-                ),
-                (
-                    "Access-Control-Allow-Origin".to_string(),
-                    request.get_header("origin").unwrap_or("*").to_string(),
-                ),
-            ],
-            body: serde_json::to_vec_pretty(&json!({ "error": "Body must be a JSON object" }))
-                .unwrap_or_default(),
-        }),
-    }
+fn html_escape_error(value: &str) -> String {
+    value
+        .replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
+        .replace('\'', "&#39;")
 }
 
 fn normalize_route_path(path: &str) -> String {
@@ -1176,25 +1497,42 @@ fn request_root(request: &HttpRequest) -> String {
     )
 }
 
-fn mime_type(path: &Path) -> &'static str {
-    match path
+fn mime_type(path: &Path, generation: Generation) -> &'static str {
+    let extension = path
         .extension()
         .and_then(|extension| extension.to_str())
         .unwrap_or("")
-        .to_ascii_lowercase()
-        .as_str()
-    {
-        "html" | "htm" => "text/html; charset=utf-8",
-        "css" => "text/css; charset=utf-8",
-        "js" | "mjs" => "text/javascript; charset=utf-8",
-        "json" => "application/json; charset=utf-8",
+        .to_ascii_lowercase();
+    if generation == Generation::V1 {
+        return match extension.as_str() {
+            "html" | "htm" => "text/html",
+            "css" => "text/css",
+            "js" | "mjs" => "text/javascript",
+            "json" => "application/json",
+            "svg" => "image/svg+xml",
+            "png" => "image/png",
+            "jpg" | "jpeg" => "image/jpeg",
+            "gif" => "image/gif",
+            "ico" => "image/x-icon",
+            "txt" => "text/plain",
+            "xml" => "application/xml",
+            "pdf" => "application/pdf",
+            "wasm" => "application/wasm",
+            _ => "application/octet-stream",
+        };
+    }
+    match extension.as_str() {
+        "html" | "htm" => "text/html; charset=UTF-8",
+        "css" => "text/css; charset=UTF-8",
+        "js" | "mjs" => "text/javascript; charset=UTF-8",
+        "json" => "application/json; charset=UTF-8",
         "svg" => "image/svg+xml",
         "png" => "image/png",
         "jpg" | "jpeg" => "image/jpeg",
         "gif" => "image/gif",
         "ico" => "image/x-icon",
-        "txt" => "text/plain; charset=utf-8",
-        "xml" => "application/xml; charset=utf-8",
+        "txt" => "text/plain; charset=UTF-8",
+        "xml" => "application/xml; charset=UTF-8",
         "pdf" => "application/pdf",
         "wasm" => "application/wasm",
         _ => "application/octet-stream",

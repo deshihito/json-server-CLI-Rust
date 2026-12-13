@@ -9,7 +9,7 @@ pub const DEFAULT_SCHEMA_PATH: &str = "./node_modules/json-server/schema.json";
 /// schema property, stringifies numeric ids and generates string ids where
 /// they are absent. In v0 compatibility mode numeric ids are intentionally
 /// preserved and existing documents are otherwise left untouched.
-pub fn normalize_data(raw: &mut Data, id_mode: IdMode) -> Data {
+pub fn normalize_data(mut raw: Data, id_mode: IdMode) -> Data {
     raw.shift_remove("$schema");
 
     if id_mode == IdMode::String {
@@ -38,7 +38,7 @@ pub fn normalize_data(raw: &mut Data, id_mode: IdMode) -> Data {
         }
     }
 
-    raw.clone()
+    raw
 }
 
 /// Prepare data for persistence. v1 upstream always writes the conventional

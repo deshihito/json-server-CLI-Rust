@@ -5,7 +5,7 @@ use crate::service::IdMode;
 
 #[test]
 fn read_removes_schema_and_normalizes_ids_oracle() {
-    let mut raw = json!({
+    let raw = json!({
         "$schema": "./custom/schema.json",
         "posts": [{ "id": 1 }, { "title": "missing id" }],
         "profile": { "name": "x" },
@@ -14,7 +14,7 @@ fn read_removes_schema_and_normalizes_ids_oracle() {
     .expect("object")
     .clone();
 
-    let normalized = normalize_data(&mut raw, IdMode::String);
+    let normalized = normalize_data(raw, IdMode::String);
     assert_eq!(normalized.get("$schema"), None);
     assert_eq!(normalized.get("profile"), Some(&json!({ "name": "x" })));
 
