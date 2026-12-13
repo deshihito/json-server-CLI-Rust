@@ -668,3 +668,144 @@ fn custom_route_rewrites_are_applied() {
         .contains_key("comments"));
     assert_eq!(app.handle(request("GET", "/__rules")).status, 200);
 }
+
+#[test]
+fn strict_v1_route_boundaries_oracle() {
+    let app = make_app(CompatMode::V1);
+    for url in ["/db", "/posts/1/comments"] {
+        let response = app.handle(request("GET", url));
+        assert_eq!(response.status, 404);
+        assert_eq!(response.header("content-type"), Some("application/json"));
+        assert_eq!(response.json(), json!({ "error": "Not Found" }));
+    }
+
+    let response = app.handle(
+        HttpRequest::new(
+            "POST",
+            "/posts/1/comments",
+            br#"{"body":"nested"}"#.to_vec(),
+        )
+        .header("content-type", "application/json"),
+    );
+    assert_eq!(response.status, 404);
+}
+
+#[test]
+fn generation_specific_static_and_error_headers_oracle() {
+    let v1 = make_app(CompatMode::V1).handle(request("GET", "/file.html"));
+    assert_eq!(v1.header("content-type"), Some("text/html"));
+    assert_eq!(v1.header("cache-control"), Some("no-store"));
+
+    let v0 = v0_app().handle(request("GET", "/file.html"));
+    assert_eq!(v0.header("content-type"), Some("text/html; charset=UTF-8"));
+    assert_eq!(v0.header("cache-control"), Some("public, max-age=0"));
+
+    let v0_rules_app = create_app(
+        Arc::new(RwLock::new(Store::memory(v0_data(), IdMode::Preserve))),
+        AppOptions {
+            compat: CompatMode::V0,
+            routes: vec![("/api/*".to_string(), "/$1".to_string())],
+            ..AppOptions::default()
+        },
+    );
+    let v0_rules = v0_rules_app.handle(request("GET", "/__rules"));
+    assert_eq!(v0_rules.status, 200);
+    assert_eq!(v0_rules.header("x-content-type-options"), None);
+}
+
+#[test]
+fn v0_write_error_shapes_and_empty_page_link_oracle() {
+    let app = v0_app();
+    let duplicate = app.handle(
+        HttpRequest::new("POST", "/posts", br#"{"id":1,"body":"duplicate"}"#.to_vec())
+            .header("content-type", "application/json"),
+    );
+    assert_eq!(duplicate.status, 500);
+    assert_eq!(
+        duplicate.header("content-type"),
+        Some("text/html; charset=utf-8")
+    );
+    assert!(duplicate
+        .text()
+        .starts_with("Error: Insert failed, duplicate id"));
+
+    let invalid_regex = app.handle(request("GET", "/tags?body_like=["));
+    assert_eq!(invalid_regex.status, 500);
+    assert!(invalid_regex
+        .text()
+        .starts_with("SyntaxError: Invalid regular expression: /[/i:"));
+
+    let empty_page = app.handle(request("GET", "/list?_page=99&_limit=2"));
+    assert_eq!(empty_page.status, 200);
+    assert_eq!(empty_page.header("link"), Some(""));
+    assert_eq!(empty_page.json(), json!([]));
+}
+
+#[test]
+fn malformed_json_error_shape_differs_by_generation_oracle() {
+    let v1 = make_app(CompatMode::V1).handle(
+        HttpRequest::new("POST", "/posts", b"title=form+post&views=123".to_vec())
+            .header("content-type", "application/x-www-form-urlencoded"),
+    );
+    assert_eq!(v1.status, 500);
+    assert_eq!(v1.header("content-type"), Some("text/plain; charset=utf-8"));
+    assert_eq!(v1.header("x-content-type-options"), Some("nosniff"));
+    assert!(v1
+        .text()
+        .starts_with("Unexpected token &#39;i&#39;, &quot;title=form+&quot;... is not valid JSON"));
+
+    let v0 = v0_app().handle(
+        HttpRequest::new("POST", "/posts", b"{bad json".to_vec())
+            .header("content-type", "application/json"),
+    );
+    assert_eq!(v0.status, 400);
+    assert_eq!(v0.header("content-type"), Some("text/html; charset=utf-8"));
+    assert_eq!(
+        v0.header("content-security-policy"),
+        Some("default-src 'none'")
+    );
+    assert_eq!(v0.header("cache-control"), Some("no-cache"));
+}
+
+#[test]
+fn v0_array_post_and_hidden_numeric_id_allocation_oracle() {
+    let app = v0_app();
+    let array = app.handle(
+        HttpRequest::new("POST", "/posts", br#"[{"body":"array"}]"#.to_vec())
+            .header("content-type", "application/json"),
+    );
+    assert_eq!(array.status, 201);
+    assert_eq!(array.json(), json!([{ "body": "array" }]));
+    assert!(array
+        .header("location")
+        .is_some_and(|location| location.ends_with("/posts/3")));
+
+    let list = app.handle(request("GET", "/posts"));
+    assert_eq!(list.json()[2], json!([{ "body": "array" }]));
+
+    let object = app.handle(
+        HttpRequest::new("POST", "/posts", br#"{"body":"after array"}"#.to_vec())
+            .header("content-type", "application/json"),
+    );
+    assert_eq!(object.status, 201);
+    assert_eq!(object.json()["id"], json!(4));
+}
+
+#[test]
+fn v0_read_only_error_headers_oracle() {
+    let app = create_app(
+        Arc::new(RwLock::new(Store::memory(v0_data(), IdMode::Preserve))),
+        AppOptions {
+            read_only: true,
+            compat: CompatMode::V0,
+            ..AppOptions::default()
+        },
+    );
+    let response = app.handle(request("POST", "/posts"));
+    assert_eq!(response.status, 403);
+    assert_eq!(response.text(), "Forbidden");
+    assert_eq!(response.header("cache-control"), Some("no-cache"));
+    assert_eq!(response.header("pragma"), Some("no-cache"));
+    assert_eq!(response.header("expires"), Some("-1"));
+    assert_eq!(response.header("vary"), Some("Origin, Accept-Encoding"));
+}

@@ -176,6 +176,7 @@ name = "json-server"
 version = "1.0.0-beta.15"
 dependencies = [
  "clap",
+ "httpdate",
  "json5",
  "regex",
  "serde",

@@ -1,16 +1,17 @@
 use std::fs;
+use std::io::Write;
 use std::net::ToSocketAddrs;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, RwLock};
 use std::thread;
-use std::time::{Duration, Instant, SystemTime};
+use std::time::{Duration, SystemTime};
 
 use clap::{Arg, ArgAction, Command};
 use json_server::app::{create_app, AppOptions, CompatMode, HttpRequest};
 use json_server::service::IdMode;
 use json_server::store::Store;
 use socket2::{Domain, Protocol, Socket, Type};
-use tiny_http::{Header, Response, Server};
+use tiny_http::{Header, Response, Server, StatusCode};
 
 fn help_command() -> Command {
     Command::new("json-server")
@@ -152,9 +153,21 @@ fn main() {
     }
     if !cli.middlewares.is_empty() {
         eprintln!(
-            "--middlewares is not yet implemented in the Rust port; continuing without executing JavaScript middleware files: {}",
+            "--middlewares requires executing JavaScript middleware files ({}), which the single-binary Rust port cannot do compatibly; refusing to start. Remove --middlewares or use upstream Node json-server for middleware execution.",
             cli.middlewares.join(", ")
         );
+        std::process::exit(1);
+    }
+
+    if cli.compat == CompatMode::V0
+        && cli
+            .file
+            .extension()
+            .and_then(|extension| extension.to_str())
+            == Some("json5")
+    {
+        eprintln!("Error: Unsupported source {}", cli.file.display());
+        std::process::exit(1);
     }
 
     if !cli.file.exists() {
@@ -290,7 +303,12 @@ fn serve_requests(server: Server, app: Arc<json_server::app::App>) {
                     http_request.header(header.field.as_str().as_ref(), header.value.as_str());
             }
 
+            let head_request = http_request.clone();
             let response = app.handle(http_request);
+            if method == "HEAD" && app.use_unframed_head_response(&head_request, &response) {
+                let _ = respond_raw_head(request, response);
+                return;
+            }
             let mut tiny_response =
                 Response::from_data(response.body).with_status_code(response.status);
             for (name, value) in response.headers {
@@ -301,6 +319,30 @@ fn serve_requests(server: Server, app: Arc<json_server::app::App>) {
             let _ = request.respond(tiny_response);
         });
     }
+}
+
+fn respond_raw_head(
+    request: tiny_http::Request,
+    response: json_server::app::HttpResponse,
+) -> std::io::Result<()> {
+    let mut writer = request.into_writer();
+    let status = StatusCode(response.status);
+    write!(
+        writer,
+        "HTTP/1.1 {} {}\r\n",
+        status.0,
+        status.default_reason_phrase()
+    )?;
+    for (name, value) in response.headers {
+        write!(writer, "{}: {}\r\n", name, value)?;
+    }
+    write!(
+        writer,
+        "Date: {}\r\nConnection: keep-alive\r\nKeep-Alive: timeout=5\r\n",
+        httpdate::fmt_http_date(SystemTime::now())
+    )?;
+    writer.write_all(b"\r\n")?;
+    writer.flush()
 }
 
 fn bind_tcp_listener(address: std::net::SocketAddr) -> std::io::Result<std::net::TcpListener> {
@@ -421,6 +463,3 @@ fn print_endpoints(keys: &[String], file: &Path) {
         }
     }
 }
-
-#[allow(dead_code)]
-fn watcher_time_marker(_: Instant, _: SystemTime) {}

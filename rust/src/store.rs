@@ -87,11 +87,11 @@ pub fn parse_data(contents: &str, format: FileFormat, id_mode: IdMode) -> Result
             json5::from_str::<Value>(contents).map_err(|error| error.to_string())?
         }
     };
-    let Value::Object(mut object) = value else {
+    let Value::Object(object) = value else {
         return Err("Data must be an object".to_string());
     };
     validate_data(&object)?;
-    Ok(normalize_data(&mut object, id_mode))
+    Ok(normalize_data(object, id_mode))
 }
 
 pub fn validate_data(data: &Data) -> Result<(), String> {
