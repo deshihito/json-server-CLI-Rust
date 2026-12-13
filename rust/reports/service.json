@@ -1,0 +1,353 @@
+{
+  "source": "service.ts",
+  "from": "ts",
+  "to": "rust",
+  "total_nodes": 244,
+  "converted": 188,
+  "coverage_percent": 77.0,
+  "full": 176,
+  "partial": 12,
+  "unsupported_count": 56,
+  "unsupported": [
+    {
+      "src": "service.ts:1:0",
+      "node": "Import",
+      "rule": null,
+      "reason": "import of `inflection` has no rule"
+    },
+    {
+      "src": "service.ts:2:0",
+      "node": "Import",
+      "rule": null,
+      "reason": "import of `lowdb` has no rule"
+    },
+    {
+      "src": "service.ts:3:0",
+      "node": "Import",
+      "rule": null,
+      "reason": "import of `sort-on` has no rule"
+    },
+    {
+      "src": "service.ts:4:0",
+      "node": "Import",
+      "rule": null,
+      "reason": "import of `type-fest` has no rule"
+    },
+    {
+      "src": "service.ts:6:0",
+      "node": "Import",
+      "rule": null,
+      "reason": "import of `./matches-where.ts` has no rule"
+    },
+    {
+      "src": "service.ts:7:0",
+      "node": "Import",
+      "rule": null,
+      "reason": "import of `./paginate.ts` has no rule"
+    },
+    {
+      "src": "service.ts:8:0",
+      "node": "Import",
+      "rule": null,
+      "reason": "import of `./random-id.ts` has no rule"
+    },
+    {
+      "src": "service.ts:13:0",
+      "node": "Function",
+      "rule": "py-fn-def",
+      "reason": "parameter `obj` has no usable type annotation (type inference is out of scope in v1)"
+    },
+    {
+      "src": "service.ts:19:0",
+      "node": "Function",
+      "rule": "py-fn-def",
+      "reason": "parameter `arg` has no usable type annotation (type inference is out of scope in v1)"
+    },
+    {
+      "src": "service.ts:24:6",
+      "node": "Call",
+      "rule": "py-import-stdlib",
+      "reason": "module function `inflection.singularize` has no rule"
+    },
+    {
+      "src": "service.ts:25:32",
+      "node": "Call",
+      "rule": "py-import-stdlib",
+      "reason": "module function `inflection.pluralize` has no rule"
+    },
+    {
+      "src": "service.ts:30:41",
+      "node": "ArrowFunction",
+      "rule": null,
+      "reason": "block-bodied arrow functions are only supported as map/filter/forEach arguments in v3"
+    },
+    {
+      "src": "service.ts:30:24",
+      "node": "MethodCall",
+      "rule": null,
+      "reason": "method `find` has no rule"
+    },
+    {
+      "src": "service.ts:33:11",
+      "node": "DictLit",
+      "rule": "py-dict-literal",
+      "reason": "dict unpacking (**) is not supported in v1"
+    },
+    {
+      "src": "service.ts:41:24",
+      "node": "Call",
+      "rule": "py-import-stdlib",
+      "reason": "module function `inflection.singularize` has no rule"
+    },
+    {
+      "src": "service.ts:46:9",
+      "node": "DictLit",
+      "rule": "py-dict-literal",
+      "reason": "dict unpacking (**) is not supported in v1"
+    },
+    {
+      "src": "service.ts:50:24",
+      "node": "Call",
+      "rule": "py-import-stdlib",
+      "reason": "module function `inflection.singularize` has no rule"
+    },
+    {
+      "src": "service.ts:52:2",
+      "node": "MethodCall",
+      "rule": null,
+      "reason": "method `entries` has no rule"
+    },
+    {
+      "src": "service.ts:52:34",
+      "node": "ArrowFunction",
+      "rule": null,
+      "reason": "block-bodied arrow functions are only supported as map/filter/forEach arguments in v3"
+    },
+    {
+      "src": "service.ts:52:2",
+      "node": "MethodCall",
+      "rule": null,
+      "reason": "method `forEach` has no rule"
+    },
+    {
+      "src": "service.ts:68:24",
+      "node": "Call",
+      "rule": "py-import-stdlib",
+      "reason": "module function `inflection.singularize` has no rule"
+    },
+    {
+      "src": "service.ts:70:2",
+      "node": "MethodCall",
+      "rule": null,
+      "reason": "method `entries` has no rule"
+    },
+    {
+      "src": "service.ts:70:34",
+      "node": "ArrowFunction",
+      "rule": null,
+      "reason": "block-bodied arrow functions are only supported as map/filter/forEach arguments in v3"
+    },
+    {
+      "src": "service.ts:70:2",
+      "node": "MethodCall",
+      "rule": null,
+      "reason": "method `forEach` has no rule"
+    },
+    {
+      "src": "service.ts:88:2",
+      "node": "Function",
+      "rule": "py-fn-def",
+      "reason": "return type annotation has no Rust equivalent in v1"
+    },
+    {
+      "src": "service.ts:93:48",
+      "node": "Attribute",
+      "rule": "ts-optional-chain",
+      "reason": "optional chain `?.` on a receiver whose type is not Option<...> is not supported in v3.2"
+    },
+    {
+      "src": "service.ts:93:11",
+      "node": "MethodCall",
+      "rule": null,
+      "reason": "method `call` has no rule"
+    },
+    {
+      "src": "service.ts:96:2",
+      "node": "Function",
+      "rule": "py-fn-def",
+      "reason": "parameter `query` has no usable type annotation (type inference is out of scope in v1)"
+    },
+    {
+      "src": "service.ts:110:2",
+      "node": "Function",
+      "rule": "py-fn-def",
+      "reason": "parameter `opts` has no usable type annotation (type inference is out of scope in v1)"
+    },
+    {
+      "src": "service.ts:146:18",
+      "node": "MethodCall",
+      "rule": null,
+      "reason": "method `#get` has no rule"
+    },
+    {
+      "src": "service.ts:147:32",
+      "node": "MethodCall",
+      "rule": null,
+      "reason": "method `isArray` has no rule"
+    },
+    {
+      "src": "service.ts:149:17",
+      "node": "DictLit",
+      "rule": "py-dict-literal",
+      "reason": "dict unpacking (**) is not supported in v1"
+    },
+    {
+      "src": "service.ts:149:32",
+      "node": "Call",
+      "rule": null,
+      "reason": "unknown function `randomId` (no rule; not defined in this module)"
+    },
+    {
+      "src": "service.ts:150:4",
+      "node": "MethodCall",
+      "rule": null,
+      "reason": "method `push` has no rule"
+    },
+    {
+      "src": "service.ts:152:10",
+      "node": "MethodCall",
+      "rule": null,
+      "reason": "method `write` has no rule"
+    },
+    {
+      "src": "service.ts:157:17",
+      "node": "MethodCall",
+      "rule": null,
+      "reason": "method `#get` has no rule"
+    },
+    {
+      "src": "service.ts:158:30",
+      "node": "MethodCall",
+      "rule": null,
+      "reason": "method `isArray` has no rule"
+    },
+    {
+      "src": "service.ts:160:22",
+      "node": "BinaryExpression",
+      "rule": null,
+      "reason": "operator = is not supported in v3"
+    },
+    {
+      "src": "service.ts:162:10",
+      "node": "MethodCall",
+      "rule": null,
+      "reason": "method `write` has no rule"
+    },
+    {
+      "src": "service.ts:172:18",
+      "node": "MethodCall",
+      "rule": null,
+      "reason": "method `#get` has no rule"
+    },
+    {
+      "src": "service.ts:173:32",
+      "node": "MethodCall",
+      "rule": null,
+      "reason": "method `isArray` has no rule"
+    },
+    {
+      "src": "service.ts:175:17",
+      "node": "MethodCall",
+      "rule": null,
+      "reason": "method `find` has no rule"
+    },
+    {
+      "src": "service.ts:178:31",
+      "node": "DictLit",
+      "rule": "py-dict-literal",
+      "reason": "dict unpacking (**) is not supported in v1"
+    },
+    {
+      "src": "service.ts:178:31",
+      "node": "DictLit",
+      "rule": "py-dict-literal",
+      "reason": "dict unpacking (**) is not supported in v1"
+    },
+    {
+      "src": "service.ts:178:58",
+      "node": "DictLit",
+      "rule": "py-dict-literal",
+      "reason": "dict unpacking (**) is not supported in v1"
+    },
+    {
+      "src": "service.ts:179:18",
+      "node": "MethodCall",
+      "rule": null,
+      "reason": "method `indexOf` has no rule"
+    },
+    {
+      "src": "service.ts:180:4",
+      "node": "MethodCall",
+      "rule": null,
+      "reason": "method `splice` has no rule"
+    },
+    {
+      "src": "service.ts:182:10",
+      "node": "MethodCall",
+      "rule": null,
+      "reason": "method `write` has no rule"
+    },
+    {
+      "src": "service.ts:187:11",
+      "node": "MethodCall",
+      "rule": null,
+      "reason": "method `#updateOrPatch` has no rule"
+    },
+    {
+      "src": "service.ts:191:11",
+      "node": "MethodCall",
+      "rule": null,
+      "reason": "method `#updateOrPatch` has no rule"
+    },
+    {
+      "src": "service.ts:195:11",
+      "node": "MethodCall",
+      "rule": null,
+      "reason": "method `#updateOrPatchById` has no rule"
+    },
+    {
+      "src": "service.ts:199:11",
+      "node": "MethodCall",
+      "rule": null,
+      "reason": "method `#updateOrPatchById` has no rule"
+    },
+    {
+      "src": "service.ts:202:2",
+      "node": "Function",
+      "rule": "py-fn-def",
+      "reason": "parameter `dependent` has no usable type annotation (type inference is out of scope in v1)"
+    },
+    {
+      "src": "service.ts:9:0",
+      "node": "TypeAlias",
+      "rule": "ts-type-alias",
+      "reason": "type aliases other than object types are not supported in v3"
+    },
+    {
+      "src": "service.ts:11:0",
+      "node": "TypeAlias",
+      "rule": "ts-type-alias",
+      "reason": "type aliases other than object types are not supported in v3"
+    },
+    {
+      "src": "service.ts:17:0",
+      "node": "TypeAlias",
+      "rule": "ts-type-alias",
+      "reason": "type aliases other than object types are not supported in v3"
+    }
+  ],
+  "partial_notes": [],
+  "llm_filled": 0,
+  "elapsed_ms": 14256.697,
+  "dependencies": []
+}

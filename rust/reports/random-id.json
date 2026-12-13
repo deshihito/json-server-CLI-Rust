@@ -1,0 +1,35 @@
+{
+  "source": "random-id.ts",
+  "from": "ts",
+  "to": "rust",
+  "total_nodes": 7,
+  "converted": 4,
+  "coverage_percent": 57.1,
+  "full": 4,
+  "partial": 0,
+  "unsupported_count": 3,
+  "unsupported": [
+    {
+      "src": "random-id.ts:1:0",
+      "node": "Import",
+      "rule": null,
+      "reason": "import of `node:crypto` has no rule"
+    },
+    {
+      "src": "random-id.ts:4:9",
+      "node": "Call",
+      "rule": null,
+      "reason": "unknown function `randomBytes` (no rule; not defined in this module)"
+    },
+    {
+      "src": "random-id.ts:4:9",
+      "node": "MethodCall",
+      "rule": null,
+      "reason": "method `toString` has no rule"
+    }
+  ],
+  "partial_notes": [],
+  "llm_filled": 0,
+  "elapsed_ms": 14256.109,
+  "dependencies": []
+}

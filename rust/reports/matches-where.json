@@ -1,0 +1,53 @@
+{
+  "source": "matches-where.ts",
+  "from": "ts",
+  "to": "rust",
+  "total_nodes": 9,
+  "converted": 3,
+  "coverage_percent": 33.3,
+  "full": 3,
+  "partial": 0,
+  "unsupported_count": 6,
+  "unsupported": [
+    {
+      "src": "matches-where.ts:1:0",
+      "node": "Import",
+      "rule": null,
+      "reason": "import of `type-fest` has no rule"
+    },
+    {
+      "src": "matches-where.ts:3:0",
+      "node": "Import",
+      "rule": null,
+      "reason": "import of `./where-operators.ts` has no rule"
+    },
+    {
+      "src": "matches-where.ts:7:0",
+      "node": "Function",
+      "rule": "py-fn-def",
+      "reason": "parameter `value` has no usable type annotation (type inference is out of scope in v1)"
+    },
+    {
+      "src": "matches-where.ts:11:0",
+      "node": "Function",
+      "rule": "py-fn-def",
+      "reason": "parameter `value` has no usable type annotation (type inference is out of scope in v1)"
+    },
+    {
+      "src": "matches-where.ts:25:2",
+      "node": "ForOf",
+      "rule": null,
+      "reason": "for-of with a non-identifier target is not supported in v3"
+    },
+    {
+      "src": "matches-where.ts:5:0",
+      "node": "TypeAlias",
+      "rule": "ts-type-alias",
+      "reason": "type aliases other than object types are not supported in v3"
+    }
+  ],
+  "partial_notes": [],
+  "llm_filled": 0,
+  "elapsed_ms": 14254.671,
+  "dependencies": []
+}

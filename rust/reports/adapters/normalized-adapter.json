@@ -1,0 +1,95 @@
+{
+  "source": "adapters/normalized-adapter.ts",
+  "from": "ts",
+  "to": "rust",
+  "total_nodes": 66,
+  "converted": 53,
+  "coverage_percent": 80.3,
+  "full": 49,
+  "partial": 4,
+  "unsupported_count": 13,
+  "unsupported": [
+    {
+      "src": "adapters/normalized-adapter.ts:1:0",
+      "node": "Import",
+      "rule": null,
+      "reason": "import of `lowdb` has no rule"
+    },
+    {
+      "src": "adapters/normalized-adapter.ts:3:0",
+      "node": "Import",
+      "rule": null,
+      "reason": "import of `../random-id.ts` has no rule"
+    },
+    {
+      "src": "adapters/normalized-adapter.ts:4:0",
+      "node": "Import",
+      "rule": null,
+      "reason": "import of `../service.ts` has no rule"
+    },
+    {
+      "src": "adapters/normalized-adapter.ts:19:23",
+      "node": "MethodCall",
+      "rule": null,
+      "reason": "method `read` has no rule"
+    },
+    {
+      "src": "adapters/normalized-adapter.ts:25:4",
+      "node": "DeleteExpression",
+      "rule": null,
+      "reason": "expression DeleteExpression is not supported in v3"
+    },
+    {
+      "src": "adapters/normalized-adapter.ts:27:24",
+      "node": "MethodCall",
+      "rule": null,
+      "reason": "method `values` has no rule"
+    },
+    {
+      "src": "adapters/normalized-adapter.ts:28:10",
+      "node": "MethodCall",
+      "rule": null,
+      "reason": "method `isArray` has no rule"
+    },
+    {
+      "src": "adapters/normalized-adapter.ts:30:14",
+      "node": "TypeOfExpression",
+      "rule": null,
+      "reason": "expression TypeOfExpression is not supported in v3"
+    },
+    {
+      "src": "adapters/normalized-adapter.ts:31:25",
+      "node": "MethodCall",
+      "rule": null,
+      "reason": "method `toString` has no rule"
+    },
+    {
+      "src": "adapters/normalized-adapter.ts:35:25",
+      "node": "Call",
+      "rule": null,
+      "reason": "unknown function `randomId` (no rule; not defined in this module)"
+    },
+    {
+      "src": "adapters/normalized-adapter.ts:45:30",
+      "node": "DictLit",
+      "rule": "py-dict-literal",
+      "reason": "dict unpacking (**) is not supported in v1"
+    },
+    {
+      "src": "adapters/normalized-adapter.ts:45:10",
+      "node": "MethodCall",
+      "rule": null,
+      "reason": "method `write` has no rule"
+    },
+    {
+      "src": "adapters/normalized-adapter.ts:7:0",
+      "node": "TypeAlias",
+      "rule": "ts-type-alias",
+      "reason": "type aliases other than object types are not supported in v3"
+    }
+  ],
+  "partial_notes": [],
+  "llm_filled": 0,
+  "elapsed_ms": 14252.349,
+  "dependencies": []
+}

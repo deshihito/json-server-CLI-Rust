@@ -1,0 +1,29 @@
+{
+  "source": "adapters/observer.ts",
+  "from": "ts",
+  "to": "rust",
+  "total_nodes": 2,
+  "converted": 0,
+  "coverage_percent": 0.0,
+  "full": 0,
+  "partial": 0,
+  "unsupported_count": 2,
+  "unsupported": [
+    {
+      "src": "adapters/observer.ts:1:0",
+      "node": "Import",
+      "rule": null,
+      "reason": "import of `lowdb` has no rule"
+    },
+    {
+      "src": "adapters/observer.ts:4:0",
+      "node": "Class",
+      "rule": "py-class-data",
+      "reason": "field `onReadStart` has no usable type annotation (from the __init__ parameter)"
+    }
+  ],
+  "partial_notes": [],
+  "llm_filled": 0,
+  "elapsed_ms": 14252.774,
+  "dependencies": []
+}

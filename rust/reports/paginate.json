@@ -1,0 +1,84 @@
+{
+  "source": "paginate.ts",
+  "from": "ts",
+  "to": "rust",
+  "total_nodes": 90,
+  "converted": 81,
+  "coverage_percent": 90.0,
+  "full": 71,
+  "partial": 10,
+  "unsupported_count": 9,
+  "unsupported": [
+    {
+      "src": "paginate.ts:13:22",
+      "node": "MethodCall",
+      "rule": null,
+      "reason": "method `isFinite` has no rule"
+    },
+    {
+      "src": "paginate.ts:13:64",
+      "node": "MethodCall",
+      "rule": null,
+      "reason": "method `floor` has no rule"
+    },
+    {
+      "src": "paginate.ts:14:28",
+      "node": "MethodCall",
+      "rule": null,
+      "reason": "method `ceil` has no rule"
+    },
+    {
+      "src": "paginate.ts:14:16",
+      "node": "MethodCall",
+      "rule": null,
+      "reason": "method `max` has no rule"
+    },
+    {
+      "src": "paginate.ts:17:19",
+      "node": "MethodCall",
+      "rule": null,
+      "reason": "method `isFinite` has no rule"
+    },
+    {
+      "src": "paginate.ts:17:43",
+      "node": "MethodCall",
+      "rule": null,
+      "reason": "method `floor` has no rule"
+    },
+    {
+      "src": "paginate.ts:18:34",
+      "node": "MethodCall",
+      "rule": null,
+      "reason": "method `min` has no rule"
+    },
+    {
+      "src": "paginate.ts:18:22",
+      "node": "MethodCall",
+      "rule": null,
+      "reason": "method `max` has no rule"
+    },
+    {
+      "src": "paginate.ts:27:15",
+      "node": "MethodCall",
+      "rule": null,
+      "reason": "method `slice` has no rule"
+    }
+  ],
+  "partial_notes": [
+    {
+      "src": "paginate.ts:11:0",
+      "node": "Function",
+      "rule": "ts-number-type",
+      "reason": "TypeScript `number` is mapped to f64 by default; whether a value is integral is not determined (SPEC v3 number rule)"
+    },
+    {
+      "src": "paginate.ts:20:8",
+      "node": "AnnAssign",
+      "rule": "ts-number-type",
+      "reason": "TypeScript `number` is mapped to f64 by default; whether a value is integral is not determined (SPEC v3 number rule)"
+    }
+  ],
+  "llm_filled": 0,
+  "elapsed_ms": 14255.232,
+  "dependencies": []
+}
