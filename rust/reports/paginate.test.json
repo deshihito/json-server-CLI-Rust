@@ -1,0 +1,41 @@
+{
+  "source": "paginate.test.ts",
+  "from": "ts",
+  "to": "rust",
+  "total_nodes": 4,
+  "converted": 0,
+  "coverage_percent": 0.0,
+  "full": 0,
+  "partial": 0,
+  "unsupported_count": 4,
+  "unsupported": [
+    {
+      "src": "paginate.test.ts:1:0",
+      "node": "Import",
+      "rule": null,
+      "reason": "import of `node:assert/strict` has no rule"
+    },
+    {
+      "src": "paginate.test.ts:2:0",
+      "node": "Import",
+      "rule": null,
+      "reason": "import of `node:test` has no rule"
+    },
+    {
+      "src": "paginate.test.ts:4:0",
+      "node": "Import",
+      "rule": null,
+      "reason": "import of `./paginate.ts` has no rule"
+    },
+    {
+      "src": "paginate.test.ts:6:0",
+      "node": "Await",
+      "rule": "ts-async-await",
+      "reason": "await outside async function is not valid in Rust (E0728)"
+    }
+  ],
+  "partial_notes": [],
+  "llm_filled": 0,
+  "elapsed_ms": 14254.937,
+  "dependencies": []
+}

@@ -1,0 +1,71 @@
+{
+  "source": "parse-where.ts",
+  "from": "ts",
+  "to": "rust",
+  "total_nodes": 43,
+  "converted": 34,
+  "coverage_percent": 79.1,
+  "full": 28,
+  "partial": 6,
+  "unsupported_count": 9,
+  "unsupported": [
+    {
+      "src": "parse-where.ts:1:0",
+      "node": "Import",
+      "rule": null,
+      "reason": "import of `dot-prop` has no rule"
+    },
+    {
+      "src": "parse-where.ts:2:0",
+      "node": "Import",
+      "rule": null,
+      "reason": "import of `type-fest` has no rule"
+    },
+    {
+      "src": "parse-where.ts:4:0",
+      "node": "Import",
+      "rule": null,
+      "reason": "import of `./where-operators.ts` has no rule"
+    },
+    {
+      "src": "parse-where.ts:6:0",
+      "node": "Function",
+      "rule": "py-fn-def",
+      "reason": "return type annotation has no Rust equivalent in v1"
+    },
+    {
+      "src": "parse-where.ts:34:4",
+      "node": "Call",
+      "rule": null,
+      "reason": "unknown function `setProperty` (no rule; not defined in this module)"
+    },
+    {
+      "src": "parse-where.ts:42:2",
+      "node": "Call",
+      "rule": null,
+      "reason": "unknown function `setProperty` (no rule; not defined in this module)"
+    },
+    {
+      "src": "parse-where.ts:45:0",
+      "node": "Function",
+      "rule": "py-fn-def",
+      "reason": "return type annotation has no Rust equivalent in v1"
+    },
+    {
+      "src": "parse-where.ts:60:17",
+      "node": "Call",
+      "rule": null,
+      "reason": "unknown function `URLSearchParams` (no rule; not defined in this module)"
+    },
+    {
+      "src": "parse-where.ts:62:2",
+      "node": "ForOf",
+      "rule": null,
+      "reason": "for-of with a non-identifier target is not supported in v3"
+    }
+  ],
+  "partial_notes": [],
+  "llm_filled": 0,
+  "elapsed_ms": 14255.858,
+  "dependencies": []
+}

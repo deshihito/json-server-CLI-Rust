@@ -1,0 +1,131 @@
+{
+  "source": "service.test.ts",
+  "from": "ts",
+  "to": "rust",
+  "total_nodes": 96,
+  "converted": 77,
+  "coverage_percent": 80.2,
+  "full": 75,
+  "partial": 2,
+  "unsupported_count": 19,
+  "unsupported": [
+    {
+      "src": "service.test.ts:1:0",
+      "node": "Import",
+      "rule": null,
+      "reason": "import of `node:assert/strict` has no rule"
+    },
+    {
+      "src": "service.test.ts:2:0",
+      "node": "Import",
+      "rule": null,
+      "reason": "import of `node:test` has no rule"
+    },
+    {
+      "src": "service.test.ts:4:0",
+      "node": "Import",
+      "rule": null,
+      "reason": "import of `lowdb` has no rule"
+    },
+    {
+      "src": "service.test.ts:5:0",
+      "node": "Import",
+      "rule": null,
+      "reason": "import of `type-fest` has no rule"
+    },
+    {
+      "src": "service.test.ts:7:0",
+      "node": "Import",
+      "rule": null,
+      "reason": "import of `./service.ts` has no rule"
+    },
+    {
+      "src": "service.test.ts:8:0",
+      "node": "Import",
+      "rule": null,
+      "reason": "import of `./service.ts` has no rule"
+    },
+    {
+      "src": "service.test.ts:11:16",
+      "node": "Call",
+      "rule": null,
+      "reason": "unknown function `Memory` (no rule; not defined in this module)"
+    },
+    {
+      "src": "service.test.ts:12:11",
+      "node": "Call",
+      "rule": null,
+      "reason": "unknown function `Low` (no rule; not defined in this module)"
+    },
+    {
+      "src": "service.test.ts:13:16",
+      "node": "Call",
+      "rule": null,
+      "reason": "unknown function `Service` (no rule; not defined in this module)"
+    },
+    {
+      "src": "service.test.ts:51:11",
+      "node": "ArrowFunction",
+      "rule": null,
+      "reason": "block-bodied arrow functions are only supported as map/filter/forEach arguments in v3"
+    },
+    {
+      "src": "service.test.ts:51:0",
+      "node": "Call",
+      "rule": null,
+      "reason": "unknown function `beforeEach` (no rule; not defined in this module)"
+    },
+    {
+      "src": "service.test.ts:59:0",
+      "node": "Await",
+      "rule": "ts-async-await",
+      "reason": "await outside async function is not valid in Rust (E0728)"
+    },
+    {
+      "src": "service.test.ts:73:0",
+      "node": "Await",
+      "rule": "ts-async-await",
+      "reason": "await outside async function is not valid in Rust (E0728)"
+    },
+    {
+      "src": "service.test.ts:102:0",
+      "node": "Await",
+      "rule": "ts-async-await",
+      "reason": "await outside async function is not valid in Rust (E0728)"
+    },
+    {
+      "src": "service.test.ts:114:0",
+      "node": "Await",
+      "rule": "ts-async-await",
+      "reason": "await outside async function is not valid in Rust (E0728)"
+    },
+    {
+      "src": "service.test.ts:127:0",
+      "node": "Await",
+      "rule": "ts-async-await",
+      "reason": "await outside async function is not valid in Rust (E0728)"
+    },
+    {
+      "src": "service.test.ts:140:0",
+      "node": "Await",
+      "rule": "ts-async-await",
+      "reason": "await outside async function is not valid in Rust (E0728)"
+    },
+    {
+      "src": "service.test.ts:150:0",
+      "node": "Await",
+      "rule": "ts-async-await",
+      "reason": "await outside async function is not valid in Rust (E0728)"
+    },
+    {
+      "src": "service.test.ts:161:0",
+      "node": "Await",
+      "rule": "ts-async-await",
+      "reason": "await outside async function is not valid in Rust (E0728)"
+    }
+  ],
+  "partial_notes": [],
+  "llm_filled": 0,
+  "elapsed_ms": 14256.396,
+  "dependencies": []
+}

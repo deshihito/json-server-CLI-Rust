@@ -1,0 +1,83 @@
+{
+  "source": "adapters/normalized-adapter.test.ts",
+  "from": "ts",
+  "to": "rust",
+  "total_nodes": 28,
+  "converted": 17,
+  "coverage_percent": 60.7,
+  "full": 15,
+  "partial": 2,
+  "unsupported_count": 11,
+  "unsupported": [
+    {
+      "src": "adapters/normalized-adapter.test.ts:1:0",
+      "node": "Import",
+      "rule": null,
+      "reason": "import of `node:assert/strict` has no rule"
+    },
+    {
+      "src": "adapters/normalized-adapter.test.ts:2:0",
+      "node": "Import",
+      "rule": null,
+      "reason": "import of `node:test` has no rule"
+    },
+    {
+      "src": "adapters/normalized-adapter.test.ts:4:0",
+      "node": "Import",
+      "rule": null,
+      "reason": "import of `lowdb` has no rule"
+    },
+    {
+      "src": "adapters/normalized-adapter.test.ts:6:0",
+      "node": "Import",
+      "rule": null,
+      "reason": "import of `./adapters/normalized-adapter.ts` has no rule"
+    },
+    {
+      "src": "adapters/normalized-adapter.test.ts:7:0",
+      "node": "Import",
+      "rule": null,
+      "reason": "import of `./adapters/normalized-adapter.ts` has no rule"
+    },
+    {
+      "src": "adapters/normalized-adapter.test.ts:8:0",
+      "node": "Import",
+      "rule": null,
+      "reason": "import of `./service.ts` has no rule"
+    },
+    {
+      "src": "adapters/normalized-adapter.test.ts:18:40",
+      "node": "Call",
+      "rule": null,
+      "reason": "unknown function `structuredClone` (no rule; not defined in this module)"
+    },
+    {
+      "src": "adapters/normalized-adapter.test.ts:22:17",
+      "node": "Call",
+      "rule": null,
+      "reason": "unknown function `structuredClone` (no rule; not defined in this module)"
+    },
+    {
+      "src": "adapters/normalized-adapter.test.ts:25:2",
+      "node": "GetAccessor",
+      "rule": null,
+      "reason": "class member GetAccessor is not supported in v3"
+    },
+    {
+      "src": "adapters/normalized-adapter.test.ts:30:0",
+      "node": "Await",
+      "rule": "ts-async-await",
+      "reason": "await outside async function is not valid in Rust (E0728)"
+    },
+    {
+      "src": "adapters/normalized-adapter.test.ts:54:0",
+      "node": "Await",
+      "rule": "ts-async-await",
+      "reason": "await outside async function is not valid in Rust (E0728)"
+    }
+  ],
+  "partial_notes": [],
+  "llm_filled": 0,
+  "elapsed_ms": 14250.563,
+  "dependencies": []
+}

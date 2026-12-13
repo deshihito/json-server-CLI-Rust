@@ -1,0 +1,317 @@
+{
+  "source": "bin.ts",
+  "from": "ts",
+  "to": "rust",
+  "total_nodes": 163,
+  "converted": 113,
+  "coverage_percent": 69.3,
+  "full": 98,
+  "partial": 15,
+  "unsupported_count": 50,
+  "unsupported": [
+    {
+      "src": "bin.ts:2:0",
+      "node": "Import",
+      "rule": null,
+      "reason": "import of `node:fs` has no rule"
+    },
+    {
+      "src": "bin.ts:3:0",
+      "node": "Import",
+      "rule": null,
+      "reason": "import of `node:path` has no rule"
+    },
+    {
+      "src": "bin.ts:4:0",
+      "node": "Import",
+      "rule": null,
+      "reason": "import of `node:util` has no rule"
+    },
+    {
+      "src": "bin.ts:6:0",
+      "node": "Import",
+      "rule": null,
+      "reason": "import of `chalk` has no rule"
+    },
+    {
+      "src": "bin.ts:7:0",
+      "node": "Import",
+      "rule": null,
+      "reason": "import of `chokidar` has no rule"
+    },
+    {
+      "src": "bin.ts:8:0",
+      "node": "Import",
+      "rule": null,
+      "reason": "import of `json5` has no rule"
+    },
+    {
+      "src": "bin.ts:9:0",
+      "node": "Import",
+      "rule": null,
+      "reason": "import of `lowdb` has no rule"
+    },
+    {
+      "src": "bin.ts:10:0",
+      "node": "Import",
+      "rule": null,
+      "reason": "import of `lowdb` has no rule"
+    },
+    {
+      "src": "bin.ts:11:0",
+      "node": "Import",
+      "rule": null,
+      "reason": "import of `lowdb/node` has no rule"
+    },
+    {
+      "src": "bin.ts:12:0",
+      "node": "Import",
+      "rule": null,
+      "reason": "import of `type-fest` has no rule"
+    },
+    {
+      "src": "bin.ts:14:0",
+      "node": "Import",
+      "rule": null,
+      "reason": "import of `node:url` has no rule"
+    },
+    {
+      "src": "bin.ts:15:0",
+      "node": "Import",
+      "rule": null,
+      "reason": "import of `./adapters/normalized-adapter.ts` has no rule"
+    },
+    {
+      "src": "bin.ts:16:0",
+      "node": "Import",
+      "rule": null,
+      "reason": "import of `./adapters/normalized-adapter.ts` has no rule"
+    },
+    {
+      "src": "bin.ts:17:0",
+      "node": "Import",
+      "rule": null,
+      "reason": "import of `./adapters/observer.ts` has no rule"
+    },
+    {
+      "src": "bin.ts:18:0",
+      "node": "Import",
+      "rule": null,
+      "reason": "import of `./app.ts` has no rule"
+    },
+    {
+      "src": "bin.ts:19:0",
+      "node": "Import",
+      "rule": null,
+      "reason": "import of `./service.ts` has no rule"
+    },
+    {
+      "src": "bin.ts:34:0",
+      "node": "Function",
+      "rule": "py-fn-def",
+      "reason": "return type annotation has no Rust equivalent in v1"
+    },
+    {
+      "src": "bin.ts:146:14",
+      "node": "Call",
+      "rule": "py-import-stdlib",
+      "reason": "module function `chalk.bold` has no rule"
+    },
+    {
+      "src": "bin.ts:147:6",
+      "node": "MethodCall",
+      "rule": null,
+      "reason": "method `keys` has no rule"
+    },
+    {
+      "src": "bin.ts:148:16",
+      "node": "Call",
+      "rule": "py-import-stdlib",
+      "reason": "module function `chalk.gray` has no rule"
+    },
+    {
+      "src": "bin.ts:152:4",
+      "node": "MethodCall",
+      "rule": null,
+      "reason": "method `keys` has no rule"
+    },
+    {
+      "src": "bin.ts:153:23",
+      "node": "Call",
+      "rule": "py-import-stdlib",
+      "reason": "module function `chalk.gray` has no rule"
+    },
+    {
+      "src": "bin.ts:153:63",
+      "node": "Call",
+      "rule": "py-import-stdlib",
+      "reason": "module function `chalk.blue` has no rule"
+    },
+    {
+      "src": "bin.ts:161:27",
+      "node": "MethodCall",
+      "rule": null,
+      "reason": "method `random` has no rule"
+    },
+    {
+      "src": "bin.ts:161:16",
+      "node": "MethodCall",
+      "rule": null,
+      "reason": "method `floor` has no rule"
+    },
+    {
+      "src": "bin.ts:162:9",
+      "node": "BinaryExpression",
+      "rule": null,
+      "reason": "operator ?? is not supported in v3"
+    },
+    {
+      "src": "bin.ts:115:6",
+      "node": "VariableDeclaration",
+      "rule": null,
+      "reason": "destructuring declarations are not supported in v3"
+    },
+    {
+      "src": "bin.ts:117:5",
+      "node": "Call",
+      "rule": null,
+      "reason": "unknown function `existsSync` (no rule; not defined in this module)"
+    },
+    {
+      "src": "bin.ts:118:14",
+      "node": "Call",
+      "rule": "py-import-stdlib",
+      "reason": "module function `chalk.red` has no rule"
+    },
+    {
+      "src": "bin.ts:119:2",
+      "node": "MethodCall",
+      "rule": null,
+      "reason": "method `exit` has no rule"
+    },
+    {
+      "src": "bin.ts:123:4",
+      "node": "Call",
+      "rule": null,
+      "reason": "unknown function `readFileSync` (no rule; not defined in this module)"
+    },
+    {
+      "src": "bin.ts:123:4",
+      "node": "MethodCall",
+      "rule": null,
+      "reason": "method `trim` has no rule"
+    },
+    {
+      "src": "bin.ts:124:2",
+      "node": "Call",
+      "rule": null,
+      "reason": "unknown function `writeFileSync` (no rule; not defined in this module)"
+    },
+    {
+      "src": "bin.ts:129:4",
+      "node": "Call",
+      "rule": null,
+      "reason": "unknown function `extname` (no rule; not defined in this module)"
+    },
+    {
+      "src": "bin.ts:130:12",
+      "node": "Call",
+      "rule": null,
+      "reason": "unknown function `DataFile` (no rule; not defined in this module)"
+    },
+    {
+      "src": "bin.ts:135:12",
+      "node": "Call",
+      "rule": null,
+      "reason": "unknown function `JSONFile` (no rule; not defined in this module)"
+    },
+    {
+      "src": "bin.ts:137:30",
+      "node": "Call",
+      "rule": null,
+      "reason": "unknown function `NormalizedAdapter` (no rule; not defined in this module)"
+    },
+    {
+      "src": "bin.ts:137:17",
+      "node": "Call",
+      "rule": null,
+      "reason": "unknown function `Observer` (no rule; not defined in this module)"
+    },
+    {
+      "src": "bin.ts:139:11",
+      "node": "Call",
+      "rule": null,
+      "reason": "unknown function `Low` (no rule; not defined in this module)"
+    },
+    {
+      "src": "bin.ts:140:0",
+      "node": "Await",
+      "rule": "ts-async-await",
+      "reason": "await outside async function is not valid in Rust (E0728)"
+    },
+    {
+      "src": "bin.ts:143:12",
+      "node": "Call",
+      "rule": null,
+      "reason": "unknown function `createApp` (no rule; not defined in this module)"
+    },
+    {
+      "src": "bin.ts:165:17",
+      "node": "ArrowFunction",
+      "rule": null,
+      "reason": "block-bodied arrow functions are only supported as map/filter/forEach arguments in v3"
+    },
+    {
+      "src": "bin.ts:165:0",
+      "node": "MethodCall",
+      "rule": null,
+      "reason": "method `listen` has no rule"
+    },
+    {
+      "src": "bin.ts:191:26",
+      "node": "ArrowFunction",
+      "rule": null,
+      "reason": "block-bodied arrow functions are only supported as map/filter/forEach arguments in v3"
+    },
+    {
+      "src": "bin.ts:194:24",
+      "node": "ArrowFunction",
+      "rule": null,
+      "reason": "block-bodied arrow functions are only supported as map/filter/forEach arguments in v3"
+    },
+    {
+      "src": "bin.ts:197:25",
+      "node": "ArrowFunction",
+      "rule": null,
+      "reason": "block-bodied arrow functions are only supported as map/filter/forEach arguments in v3"
+    },
+    {
+      "src": "bin.ts:200:23",
+      "node": "ArrowFunction",
+      "rule": null,
+      "reason": "block-bodied arrow functions are only supported as map/filter/forEach arguments in v3"
+    },
+    {
+      "src": "bin.ts:212:2",
+      "node": "Call",
+      "rule": null,
+      "reason": "unknown function `watch` (no rule; not defined in this module)"
+    },
+    {
+      "src": "bin.ts:212:27",
+      "node": "ArrowFunction",
+      "rule": null,
+      "reason": "block-bodied arrow functions are only supported as map/filter/forEach arguments in v3"
+    },
+    {
+      "src": "bin.ts:212:2",
+      "node": "MethodCall",
+      "rule": null,
+      "reason": "method `on` has no rule"
+    }
+  ],
+  "partial_notes": [],
+  "llm_filled": 0,
+  "elapsed_ms": 14253.832,
+  "dependencies": []
+}

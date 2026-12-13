@@ -1,0 +1,47 @@
+{
+  "source": "matches-where.test.ts",
+  "from": "ts",
+  "to": "rust",
+  "total_nodes": 5,
+  "converted": 0,
+  "coverage_percent": 0.0,
+  "full": 0,
+  "partial": 0,
+  "unsupported_count": 5,
+  "unsupported": [
+    {
+      "src": "matches-where.test.ts:1:0",
+      "node": "Import",
+      "rule": null,
+      "reason": "import of `node:assert/strict` has no rule"
+    },
+    {
+      "src": "matches-where.test.ts:2:0",
+      "node": "Import",
+      "rule": null,
+      "reason": "import of `node:test` has no rule"
+    },
+    {
+      "src": "matches-where.test.ts:4:0",
+      "node": "Import",
+      "rule": null,
+      "reason": "import of `type-fest` has no rule"
+    },
+    {
+      "src": "matches-where.test.ts:6:0",
+      "node": "Import",
+      "rule": null,
+      "reason": "import of `./matches-where.ts` has no rule"
+    },
+    {
+      "src": "matches-where.test.ts:8:0",
+      "node": "Await",
+      "rule": "ts-async-await",
+      "reason": "await outside async function is not valid in Rust (E0728)"
+    }
+  ],
+  "partial_notes": [],
+  "llm_filled": 0,
+  "elapsed_ms": 14254.346,
+  "dependencies": []
+}

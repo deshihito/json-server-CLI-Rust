@@ -1,0 +1,143 @@
+{
+  "source": "app.ts",
+  "from": "ts",
+  "to": "rust",
+  "total_nodes": 45,
+  "converted": 24,
+  "coverage_percent": 53.3,
+  "full": 22,
+  "partial": 2,
+  "unsupported_count": 21,
+  "unsupported": [
+    {
+      "src": "app.ts:1:0",
+      "node": "Import",
+      "rule": null,
+      "reason": "import of `node:path` has no rule"
+    },
+    {
+      "src": "app.ts:2:0",
+      "node": "Import",
+      "rule": null,
+      "reason": "import of `node:url` has no rule"
+    },
+    {
+      "src": "app.ts:4:0",
+      "node": "Import",
+      "rule": null,
+      "reason": "import of `@tinyhttp/app` has no rule"
+    },
+    {
+      "src": "app.ts:5:0",
+      "node": "Import",
+      "rule": null,
+      "reason": "import of `@tinyhttp/cors` has no rule"
+    },
+    {
+      "src": "app.ts:6:0",
+      "node": "Import",
+      "rule": null,
+      "reason": "import of `eta` has no rule"
+    },
+    {
+      "src": "app.ts:7:0",
+      "node": "Import",
+      "rule": null,
+      "reason": "import of `lowdb` has no rule"
+    },
+    {
+      "src": "app.ts:8:0",
+      "node": "Import",
+      "rule": null,
+      "reason": "import of `milliparsec` has no rule"
+    },
+    {
+      "src": "app.ts:9:0",
+      "node": "Import",
+      "rule": null,
+      "reason": "import of `sirv` has no rule"
+    },
+    {
+      "src": "app.ts:11:0",
+      "node": "Import",
+      "rule": null,
+      "reason": "import of `./parse-where.ts` has no rule"
+    },
+    {
+      "src": "app.ts:12:0",
+      "node": "Import",
+      "rule": null,
+      "reason": "import of `./service.ts` has no rule"
+    },
+    {
+      "src": "app.ts:13:0",
+      "node": "Import",
+      "rule": null,
+      "reason": "import of `./service.ts` has no rule"
+    },
+    {
+      "src": "app.ts:30:0",
+      "node": "Function",
+      "rule": "py-fn-def",
+      "reason": "parameter `req` has no usable type annotation (type inference is out of scope in v1)"
+    },
+    {
+      "src": "app.ts:68:0",
+      "node": "Function",
+      "rule": "py-fn-def",
+      "reason": "parameter `action` has no usable type annotation (type inference is out of scope in v1)"
+    },
+    {
+      "src": "app.ts:80:0",
+      "node": "Function",
+      "rule": "py-fn-def",
+      "reason": "parameter `action` has no usable type annotation (type inference is out of scope in v1)"
+    },
+    {
+      "src": "app.ts:94:0",
+      "node": "Function",
+      "rule": "py-fn-def",
+      "reason": "function returns a value but has no return type annotation, and the return type cannot be determined uniquely from the return expressions (deterministic inference failed)"
+    },
+    {
+      "src": "app.ts:15:40",
+      "node": "MetaProperty",
+      "rule": null,
+      "reason": "expression MetaProperty is not supported in v3"
+    },
+    {
+      "src": "app.ts:15:26",
+      "node": "Call",
+      "rule": null,
+      "reason": "unknown function `fileURLToPath` (no rule; not defined in this module)"
+    },
+    {
+      "src": "app.ts:15:18",
+      "node": "Call",
+      "rule": null,
+      "reason": "unknown function `dirname` (no rule; not defined in this module)"
+    },
+    {
+      "src": "app.ts:24:9",
+      "node": "Call",
+      "rule": null,
+      "reason": "unknown function `join` (no rule; not defined in this module)"
+    },
+    {
+      "src": "app.ts:23:12",
+      "node": "Call",
+      "rule": null,
+      "reason": "unknown function `Eta` (no rule; not defined in this module)"
+    },
+    {
+      "src": "app.ts:28:28",
+      "node": "Call",
+      "rule": null,
+      "reason": "unknown function `Set` (no rule; not defined in this module)"
+    }
+  ],
+  "partial_notes": [],
+  "llm_filled": 0,
+  "elapsed_ms": 14253.474,
+  "dependencies": []
+}

@@ -1,0 +1,29 @@
+{
+  "source": "where-operators.ts",
+  "from": "ts",
+  "to": "rust",
+  "total_nodes": 13,
+  "converted": 11,
+  "coverage_percent": 84.6,
+  "full": 11,
+  "partial": 0,
+  "unsupported_count": 2,
+  "unsupported": [
+    {
+      "src": "where-operators.ts:16:0",
+      "node": "Function",
+      "rule": "py-fn-def",
+      "reason": "return type annotation has no Rust equivalent in v1"
+    },
+    {
+      "src": "where-operators.ts:14:0",
+      "node": "TypeAlias",
+      "rule": "ts-type-alias",
+      "reason": "type aliases other than object types are not supported in v3"
+    }
+  ],
+  "partial_notes": [],
+  "llm_filled": 0,
+  "elapsed_ms": 14257.42,
+  "dependencies": []
+}
