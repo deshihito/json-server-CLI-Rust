@@ -1,9 +1,50 @@
-// UNIMPLEMENTED: import node:assert/strict (paginate.test.ts:1:0)
+use serde_json::json;
 
-// UNIMPLEMENTED: import node:test (paginate.test.ts:2:0)
+use crate::paginate::paginate;
 
-// UNIMPLEMENTED: import ./paginate.ts (paginate.test.ts:4:0)
+#[test]
+fn paginate_oracle_cases() {
+    let cases = [
+        (
+            vec![1, 2, 3, 4, 5],
+            1,
+            2,
+            json!({"first":1,"prev":null,"next":2,"last":3,"pages":3,"items":5,"data":[1,2]}),
+        ),
+        (
+            vec![1, 2, 3, 4, 5],
+            2,
+            2,
+            json!({"first":1,"prev":1,"next":3,"last":3,"pages":3,"items":5,"data":[3,4]}),
+        ),
+        (
+            vec![1, 2, 3, 4, 5],
+            9,
+            2,
+            json!({"first":1,"prev":2,"next":null,"last":3,"pages":3,"items":5,"data":[5]}),
+        ),
+        (
+            vec![1, 2, 3],
+            0,
+            2,
+            json!({"first":1,"prev":null,"next":2,"last":2,"pages":2,"items":3,"data":[1,2]}),
+        ),
+        (
+            vec![],
+            1,
+            2,
+            json!({"first":1,"prev":null,"next":null,"last":1,"pages":1,"items":0,"data":[]}),
+        ),
+        (
+            vec![1, 2, 3],
+            1,
+            0,
+            json!({"first":1,"prev":null,"next":2,"last":3,"pages":3,"items":3,"data":[1]}),
+        ),
+    ];
 
-fn main() {
-    /* UNIMPLEMENTED: await outside async fn (paginate.test.ts:6:0) */;
+    for (items, page, per_page, expected) in cases {
+        let result = paginate(&items, page, per_page);
+        assert_eq!(serde_json::to_value(result).unwrap(), expected);
+    }
 }

@@ -1,36 +1,35 @@
-// UNIMPLEMENTED: import node:assert/strict (adapters/normalized-adapter.test.ts:1:0)
+use serde_json::json;
 
-// UNIMPLEMENTED: import node:test (adapters/normalized-adapter.test.ts:2:0)
+use crate::adapters_normalized_adapter::{data_for_write, normalize_data, DEFAULT_SCHEMA_PATH};
+use crate::service::IdMode;
 
-// UNIMPLEMENTED: import lowdb (adapters/normalized-adapter.test.ts:4:0)
+#[test]
+fn read_removes_schema_and_normalizes_ids_oracle() {
+    let mut raw = json!({
+        "$schema": "./custom/schema.json",
+        "posts": [{ "id": 1 }, { "title": "missing id" }],
+        "profile": { "name": "x" },
+    })
+    .as_object()
+    .expect("object")
+    .clone();
 
-// UNIMPLEMENTED: import ./adapters/normalized-adapter.ts (adapters/normalized-adapter.test.ts:6:0)
+    let normalized = normalize_data(&mut raw, IdMode::String);
+    assert_eq!(normalized.get("$schema"), None);
+    assert_eq!(normalized.get("profile"), Some(&json!({ "name": "x" })));
 
-// UNIMPLEMENTED: import ./adapters/normalized-adapter.ts (adapters/normalized-adapter.test.ts:7:0)
-
-// UNIMPLEMENTED: import ./service.ts (adapters/normalized-adapter.test.ts:8:0)
-
-struct StubAdapter {
-    #data: RawData,
+    let posts = normalized["posts"].as_array().expect("posts array");
+    assert_eq!(posts[0]["id"], json!("1"));
+    assert!(posts[1]["id"].is_string());
+    assert_ne!(posts[1]["id"], json!(""));
 }
 
-impl StubAdapter {
-    fn new(data: RawData) -> Self {
-        Self { #data }
-    }
-
-    async fn read(&self) -> RawData {
-        if self.#data == () { () } else { structuredClone(self.#data) }
-    }
-
-    async fn write(&mut self) {
-        self.#data = structuredClone(data);
-    }
-
-    // UNIMPLEMENTED: class member GetAccessor is not supported in v3 (adapters/normalized-adapter.test.ts:25:2)
-}
-
-fn main() {
-    /* UNIMPLEMENTED: await outside async fn (adapters/normalized-adapter.test.ts:30:0) */;
-    /* UNIMPLEMENTED: await outside async fn (adapters/normalized-adapter.test.ts:54:0) */;
+#[test]
+fn write_always_overwrites_schema_oracle() {
+    let data = json!({ "posts": [{ "id": "1" }] })
+        .as_object()
+        .expect("object")
+        .clone();
+    let written = data_for_write(&data, IdMode::String);
+    assert_eq!(written.get("$schema"), Some(&json!(DEFAULT_SCHEMA_PATH)));
 }

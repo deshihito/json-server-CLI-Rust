@@ -1,7 +1,16 @@
-const WHERE_OPERATORS: &[&str] = &["lt", "lte", "gt", "gte", "eq", "ne", "in", "contains", "startsWith", "endsWith"];
+pub const WHERE_OPERATORS: [&str; 10] = [
+    "lt",
+    "lte",
+    "gt",
+    "gte",
+    "eq",
+    "ne",
+    "in",
+    "contains",
+    "startsWith",
+    "endsWith",
+];
 
-// UNIMPLEMENTED: function isWhereOperator: return type annotation has no Rust equivalent in v1 (where-operators.ts:16:0)
-
-fn main() {
-    // UNIMPLEMENTED: type aliases other than object types are not supported in v3 (where-operators.ts:14:0)
+pub fn is_where_operator(value: &str) -> bool {
+    WHERE_OPERATORS.contains(&value)
 }
